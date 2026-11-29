@@ -1,0 +1,10 @@
+node_modules/
+.output/
+.wrangler/
+.env
+.env.*
+!.env.example
+target/
+dist/
+.DS_Store
+*.log

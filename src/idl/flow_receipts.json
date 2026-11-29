@@ -1,0 +1,61 @@
+{
+  "version": "0.1.0",
+  "name": "flow_receipts",
+  "instructions": [
+    {
+      "name": "recordReceipt",
+      "accounts": [
+        { "name": "authority", "isMut": true, "isSigner": true },
+        { "name": "owner", "isMut": false, "isSigner": false },
+        { "name": "receipt", "isMut": true, "isSigner": false },
+        { "name": "systemProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": [
+        { "name": "providerRef", "type": "string" },
+        { "name": "biller", "type": "string" },
+        { "name": "recipient", "type": "string" },
+        { "name": "amountUsdc", "type": "u64" },
+        { "name": "fiatAmount", "type": "u64" },
+        { "name": "country", "type": "string" },
+        { "name": "timestamp", "type": "i64" }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Receipt",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "owner", "type": "publicKey" },
+          { "name": "authority", "type": "publicKey" },
+          { "name": "providerRef", "type": "string" },
+          { "name": "biller", "type": "string" },
+          { "name": "recipient", "type": "string" },
+          { "name": "amountUsdc", "type": "u64" },
+          { "name": "fiatAmount", "type": "u64" },
+          { "name": "country", "type": "string" },
+          { "name": "timestamp", "type": "i64" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "name": "ReceiptRecorded",
+      "fields": [
+        { "name": "owner", "type": "publicKey", "index": false },
+        { "name": "providerRef", "type": "string", "index": false },
+        { "name": "amountUsdc", "type": "u64", "index": false }
+      ]
+    }
+  ],
+  "errors": [
+    { "code": 6000, "name": "InvalidProviderRef", "msg": "Provider reference is invalid" }
+  ],
+  "metadata": {
+    "origin": "anchor",
+    "binaryVersion": "0.32.1"
+  }
+}
