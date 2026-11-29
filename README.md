@@ -23,6 +23,8 @@ FX rates are not hardcoded. `src/lib/fx.ts` fetches live USD rates from the free
 
 To go beyond the seeded list, set `BILLER_COUNTRIES_URL` to your provider's catalogue endpoint and click "Sync countries from biller" on the Agent settings page. The provider's countries are upserted with live FX rates. DingConnect advertises 150+ countries and 500+ operators; Flow reaches that coverage once such a provider is connected, not before.
 
+VTpass authentication: POST requests need `api-key` and `secret-key` headers; GET requests need `api-key` and `public-key` headers. Copy all three from your VTpass profile → API Keys tab. VTpass sandbox base URL is `https://sandbox.vtpass.com/api/` and live base URL is `https://vtpass.com/api/`. A sandbox wallet balance (for example 2,000,000 NGN) is test credit, not real money.
+
 ## Fiat rails — what actually works
 
 Documented from `docs.pollar.xyz` operator guide (Providers, Routes, Sandbox anchor, Cards):

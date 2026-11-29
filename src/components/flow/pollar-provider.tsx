@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PollarProvider as PollarReactProvider, usePollar } from "@pollar/react";
 import { solanaWalletStandardAdapters } from "@pollar/solana-wallet-standard-adapter";
 import { config } from "@/lib/env";
-import "@/i18n";
+import i18n from "@/i18n";
 
 /** Wait for Pollar to finish restoring the saved session before rendering
  * pages, so a signed-in user is never shown the sign-in state on a cold load. */
@@ -28,6 +28,10 @@ function SessionReady({ children }: { children: ReactNode }) {
  * that resets the auth store and makes the main app look signed out.
  */
 export function FlowPollarProvider({ children }: { children: ReactNode }) {
+  // Keep the i18n module in the production bundle even if a bundler ignores
+  // side-effect-only imports.
+  void i18n;
+
   const client = useMemo(
     () => ({
       apiKey: config.pollarPublishableKey,

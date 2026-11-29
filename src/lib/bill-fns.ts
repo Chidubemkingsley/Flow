@@ -124,8 +124,17 @@ export const syncCountriesFn = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ synced: number }> => {
     const url = requireEnv("BILLER_COUNTRIES_URL");
     const key = data.apiKey ?? requireEnv("BILLER_API_KEY");
+    // VTpass GET requests use api-key + public-key headers.
+    const publicKey = process.env["BILLER_PUBLIC_KEY"];
+    const headers: Record<string, string> = { accept: "application/json" };
+    if (publicKey) {
+      headers["api-key"] = key;
+      headers["public-key"] = publicKey;
+    } else {
+      headers["Authorization"] = `Bearer ${key}`;
+    }
     const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${key}`, accept: "application/json" },
+      headers,
       signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new Error(`Biller catalogue returned ${response.status}`);
@@ -280,6 +289,19 @@ export const executeBillFn = createServerFn({ method: "POST" })
     const apiKey = requireEnv("BILLER_API_KEY");
     const baseUrl = requireEnv("BILLER_BASE_URL");
 
+    // VTpass POST requests use api-key + secret-key headers. Other providers
+    // use Bearer, so support both.
+    const secret = process.env["BILLER_SECRET_KEY"];
+    const billerHeaders: Record<string, string> = {
+      "content-type": "application/json",
+    };
+    if (secret) {
+      billerHeaders["api-key"] = apiKey;
+      billerHeaders["secret-key"] = secret;
+    } else {
+      billerHeaders["Authorization"] = `Bearer ${apiKey}`;
+    }
+
     await axios.post(
       `${baseUrl}/airtime`,
       {
@@ -289,7 +311,7 @@ export const executeBillFn = createServerFn({ method: "POST" })
         amount: bill.amount,
         reference: providerRef,
       },
-      { headers: { Authorization: `Bearer ${apiKey}` }, timeout: 15000 },
+      { headers: billerHeaders, timeout: 15000 },
     );
 
     // On-chain anchoring is optional. Without a deployed program the bill is

@@ -1,7 +1,11 @@
 {
   "name": "tanstack_start_ts",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css",
+    "./src/i18n/index.ts",
+    "./src/i18n/resources.ts"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite dev",
