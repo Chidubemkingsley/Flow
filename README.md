@@ -37,6 +37,65 @@ Documented from `docs.pollar.xyz` operator guide (Providers, Routes, Sandbox anc
 
 `login({ provider: 'google' })` performs a full-page OAuth redirect — do not navigate after calling it. The SDK creates the Solana wallet at login; `wallet.provisioning` goes from `CREATING` to `READY`, and any payment before `READY` returns `SDK_WALLET_NOT_READY`. The dashboard and pay screen now guard every money action with `walletReady()`, show the actual wallet status, and expose `openRampModal()` for on/off-ramp and `openCardModal()` for the virtual card. With sponsor transfers enabled in the dashboard, the app's GAS wallet pays fees and creates recipient token accounts, so users need no SOL.
 
+## Do you need to deploy a contract?
+
+Only for on-chain receipts. Google login, Pollar wallets, USDC payments, biller settlement and Supabase records all work without it. If the anchor service is unavailable, the app skips anchoring instead of failing the bill — the receipt stays in Supabase.
+
+### Already deployed on devnet
+
+- Program ID: `7grNw7gyFEhNLfMv24a7frpcv4KUeVwopoy1tgTXmvJK`
+- Deploy signature: `5uMxiSEBmSgEdBmTBdLGU4kuhYQ52CTUBohJWgoZ4kHVMS3Gd4cLAyGcB9sYJNLM7JamtvWC6D8DWKEHZ72kSkFL`
+- IDL account: `J61zbqt1qE4Dhh6pJziXcsyEt9PsjwAjmeQPGCsrSy6c`
+- Upgrade authority: the keypair at `~/.config/solana/id.json`
+
+The same program ID is set in `Anchor.toml`, in `declare_id!()` in `programs/flow-receipts/src/lib.rs`, in `VITE_RECEIPT_PROGRAM_ID` in the app `.env`, and in `services/anchor-service/.env`. The generated IDL is copied to `src/idl/flow_receipts.json`.
+
+### How it was deployed (repeatable)
+
+```bash
+# 1. Fund the deployer on devnet
+solana-keygen new -o ~/.config/solana/id.json
+solana airdrop 2   # if rate-limited, transfer SOL from another funded wallet
+
+# 2. Build the program
+anchor build
+# Anchor 0.32 generates the IDL but not the .so or the program keypair here.
+mkdir -p target/deploy
+solana-keygen new --no-bip39-passphrase --silent --outfile target/deploy/flow_receipts-keypair.json
+solana-keygen pubkey target/deploy/flow_receipts-keypair.json
+
+# 3. Put that id in declare_id!() and Anchor.toml, then rebuild both outputs
+anchor build
+cargo build-sbf --manifest-path programs/flow-receipts/Cargo.toml --sbf-out-dir target/deploy
+
+# 4. Deploy and wire the id into the app
+anchor deploy --provider.cluster devnet
+cp target/idl/flow_receipts.json src/idl/flow_receipts.json
+# VITE_RECEIPT_PROGRAM_ID=<program id> in .env
+
+# 5. Fund the authority keypair used by the anchor service
+solana-keygen new --no-bip39-passphrase -o ~/flow-authority.json
+AUTH=$(solana-keygen pubkey ~/flow-authority.json)
+solana transfer "$AUTH" 0.5 --keypair ~/.config/solana/id.json \
+  --url https://api.devnet.solana.com --allow-unfunded-recipient
+node --input-type=module -e "import fs from 'node:fs';import bs58 from 'bs58';console.log(bs58.encode(new Uint8Array(JSON.parse(fs.readFileSync(process.env.HOME+'/flow-authority.json')))))"
+```
+
+The last command prints the base58 secret. Put it in `services/anchor-service/.env` as `RECEIPT_AUTHORITY_SECRET_KEY`, along with `VITE_RECEIPT_PROGRAM_ID`, `VITE_SOLANA_RPC_URL` and `PORT=8787`.
+
+### Run the anchor service
+
+```bash
+cd services/anchor-service
+npm install
+node --env-file=.env server.mjs
+curl http://localhost:8787/health
+```
+
+A successful health check returns the deployed program ID. A test write through `POST /receipt` produced PDA `9KM7nAG6dDeVJ1aN7grEKupQtrJacDxSWbqVZdm8zd4c` and signature `2U3hUstH771pcUSs58oLRgaKkdLMo96PJcNCEjarh577Rz8JFkugpDiaKuxS2ZME7Zn3uhSN1qTVg3TWfDcHnC7x`.
+
+If you skip all of this, leave `VITE_RECEIPT_PROGRAM_ID` empty and do not run the anchor service — receipts remain in Supabase only.
+
 ## Dev ports 8080–8085
 
 `bun run dev:ports` runs the real Vite server on **8080** and lightweight HTTP proxies on **8081–8085**, all forwarding to 8080. A browser opened on any of those ports loads the same app.

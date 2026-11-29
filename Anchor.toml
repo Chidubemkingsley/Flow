@@ -3,7 +3,7 @@ seeds = false
 skip-lint = false
 
 [programs.localnet]
-flow_receipts = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin"
+flow_receipts = "7grNw7gyFEhNLfMv24a7frpcv4KUeVwopoy1tgTXmvJK"
 
 [registry]
 url = "https://api.apr.dev"

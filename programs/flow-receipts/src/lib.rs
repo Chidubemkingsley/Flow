@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 
 // Replace with the public key printed by `anchor deploy` and put the same
 // value in VITE_RECEIPT_PROGRAM_ID in the frontend .env
-declare_id!("9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin");
+declare_id!("7grNw7gyFEhNLfMv24a7frpcv4KUeVwopoy1tgTXmvJK");
 
 #[program]
 pub mod flow_receipts {

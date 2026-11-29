@@ -292,20 +292,26 @@ export const executeBillFn = createServerFn({ method: "POST" })
       { headers: { Authorization: `Bearer ${apiKey}` }, timeout: 15000 },
     );
 
-    const anchorUrl = requireEnv("ANCHOR_SERVICE_URL");
-    const { data: anchor } = await axios.post<{ pda: string; signature: string }>(
-      anchorUrl,
-      {
-        owner,
-        providerRef,
-        biller: bill.biller,
-        recipient: bill.recipient,
-        amountUsdc: quote.usdAmount,
-        fiatAmount: bill.amount,
-        country: bill.country,
-      },
-      { timeout: 30000 },
-    );
+    // On-chain anchoring is optional. Without a deployed program the bill is
+    // still settled and stored in Supabase, with no fake PDA.
+    let anchor: { pda: string; signature: string } | null = null;
+    const anchorUrl = process.env["ANCHOR_SERVICE_URL"];
+    if (process.env["VITE_RECEIPT_PROGRAM_ID"] && anchorUrl) {
+      const { data } = await axios.post<{ pda: string; signature: string }>(
+        anchorUrl,
+        {
+          owner,
+          providerRef,
+          biller: bill.biller,
+          recipient: bill.recipient,
+          amountUsdc: quote.usdAmount,
+          fiatAmount: bill.amount,
+          country: bill.country,
+        },
+        { timeout: 30000 },
+      );
+      anchor = data;
+    }
 
     const { data: inserted, error: billError } = await db()
       .from("bills")
@@ -326,13 +332,15 @@ export const executeBillFn = createServerFn({ method: "POST" })
       .single();
     if (billError) throw new Error(billError.message);
 
-    const { error: receiptError } = await db().from("receipts").insert({
-      bill_id: inserted.id,
-      owner,
-      pda: anchor.pda,
-      signature: anchor.signature,
-    });
-    if (receiptError) throw new Error(receiptError.message);
+    if (anchor) {
+      const { error: receiptError } = await db().from("receipts").insert({
+        bill_id: inserted.id,
+        owner,
+        pda: anchor.pda,
+        signature: anchor.signature,
+      });
+      if (receiptError) throw new Error(receiptError.message);
+    }
 
     return {
       id: signature.slice(0, 4) + "…" + signature.slice(-4),
@@ -342,7 +350,7 @@ export const executeBillFn = createServerFn({ method: "POST" })
       local: `${cur.symbol}${bill.amount.toLocaleString()}`,
       when: "just now",
       status: "settled",
-      pda: anchor.pda,
+      pda: anchor?.pda ?? null,
       signature,
     };
   });

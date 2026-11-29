@@ -1,61 +1,207 @@
 {
-  "version": "0.1.0",
-  "name": "flow_receipts",
+  "address": "7grNw7gyFEhNLfMv24a7frpcv4KUeVwopoy1tgTXmvJK",
+  "metadata": {
+    "name": "flow_receipts",
+    "version": "0.1.0",
+    "spec": "0.1.0"
+  },
   "instructions": [
     {
-      "name": "recordReceipt",
+      "name": "record_receipt",
+      "docs": [
+        "Called by the backend authority after the biller API confirms payment.",
+        "Pollar-managed Solana wallets can only call `sendPayment`, so they",
+        "cannot invoke this instruction directly — the backend signs it."
+      ],
+      "discriminator": [
+        123,
+        1,
+        227,
+        189,
+        86,
+        215,
+        19,
+        253
+      ],
       "accounts": [
-        { "name": "authority", "isMut": true, "isSigner": true },
-        { "name": "owner", "isMut": false, "isSigner": false },
-        { "name": "receipt", "isMut": true, "isSigner": false },
-        { "name": "systemProgram", "isMut": false, "isSigner": false }
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "owner"
+        },
+        {
+          "name": "receipt",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  112,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "arg",
+                "path": "provider_ref"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
       ],
       "args": [
-        { "name": "providerRef", "type": "string" },
-        { "name": "biller", "type": "string" },
-        { "name": "recipient", "type": "string" },
-        { "name": "amountUsdc", "type": "u64" },
-        { "name": "fiatAmount", "type": "u64" },
-        { "name": "country", "type": "string" },
-        { "name": "timestamp", "type": "i64" }
+        {
+          "name": "provider_ref",
+          "type": "string"
+        },
+        {
+          "name": "biller",
+          "type": "string"
+        },
+        {
+          "name": "recipient",
+          "type": "string"
+        },
+        {
+          "name": "amount_usdc",
+          "type": "u64"
+        },
+        {
+          "name": "fiat_amount",
+          "type": "u64"
+        },
+        {
+          "name": "country",
+          "type": "string"
+        },
+        {
+          "name": "timestamp",
+          "type": "i64"
+        }
       ]
     }
   ],
   "accounts": [
     {
       "name": "Receipt",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          { "name": "owner", "type": "publicKey" },
-          { "name": "authority", "type": "publicKey" },
-          { "name": "providerRef", "type": "string" },
-          { "name": "biller", "type": "string" },
-          { "name": "recipient", "type": "string" },
-          { "name": "amountUsdc", "type": "u64" },
-          { "name": "fiatAmount", "type": "u64" },
-          { "name": "country", "type": "string" },
-          { "name": "timestamp", "type": "i64" },
-          { "name": "bump", "type": "u8" }
-        ]
-      }
+      "discriminator": [
+        39,
+        154,
+        73,
+        106,
+        80,
+        102,
+        145,
+        153
+      ]
     }
   ],
   "events": [
     {
       "name": "ReceiptRecorded",
-      "fields": [
-        { "name": "owner", "type": "publicKey", "index": false },
-        { "name": "providerRef", "type": "string", "index": false },
-        { "name": "amountUsdc", "type": "u64", "index": false }
+      "discriminator": [
+        254,
+        226,
+        37,
+        71,
+        33,
+        0,
+        78,
+        15
       ]
     }
   ],
   "errors": [
-    { "code": 6000, "name": "InvalidProviderRef", "msg": "Provider reference is invalid" }
+    {
+      "code": 6000,
+      "name": "InvalidProviderRef",
+      "msg": "Provider reference is invalid"
+    }
   ],
-  "metadata": {
-    "origin": "anchor",
-    "binaryVersion": "0.32.1"
-  }
+  "types": [
+    {
+      "name": "Receipt",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "provider_ref",
+            "type": "string"
+          },
+          {
+            "name": "biller",
+            "type": "string"
+          },
+          {
+            "name": "recipient",
+            "type": "string"
+          },
+          {
+            "name": "amount_usdc",
+            "type": "u64"
+          },
+          {
+            "name": "fiat_amount",
+            "type": "u64"
+          },
+          {
+            "name": "country",
+            "type": "string"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReceiptRecorded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "provider_ref",
+            "type": "string"
+          },
+          {
+            "name": "amount_usdc",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
 }
